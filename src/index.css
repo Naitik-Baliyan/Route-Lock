@@ -1,0 +1,12 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root {
+  height: 100%;
+}
+
+/* subtle global tweaks */
+body { @apply bg-gradient-to-b from-white via-gray-50 to-gray-100; }
+.transition { transition: all 160ms ease-in-out; }
+

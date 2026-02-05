@@ -1,0 +1,205 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RouteLock — Static</title>
+    <link rel="stylesheet" href="./static_styles.css">
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!-- React + Babel (development, for static preview only) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+      const { useState, useEffect } = React
+
+      const seed = {
+        upcoming: [
+          {id: 'u1', from: 'Central Park', to: 'Airport', time: 'Tomorrow 9:00', fare: 22, status: 'Confirmed'},
+          {id: 'u2', from: 'Station', to: 'Office', time: 'Today 18:00', fare: 8, status: 'Booked'},
+        ],
+        available: [
+          {id: 'a1', from: 'Downtown', to: 'Mall', time: 'Now', fare: 12, status: 'pending'},
+          {id: 'a2', from: 'University', to: 'Airport', time: 'In 30m', fare: 30, status: 'pending'},
+        ],
+        weekly: [
+          {day: 'Mon', amount: 120, rides: 5},
+          {day: 'Tue', amount: 80, rides: 3},
+          {day: 'Wed', amount: 150, rides: 6},
+          {day: 'Thu', amount: 60, rides: 2},
+          {day: 'Fri', amount: 200, rides: 8},
+          {day: 'Sat', amount: 180, rides: 7},
+          {day: 'Sun', amount: 90, rides: 3},
+        ]
+      }
+
+      function Nav({role, onLogin, onLogout}){
+        return (
+          <div className="nav">
+            <div className="brand">RouteLock</div>
+            <div className="links">
+              <a href="#/">Home</a>
+              <a href="#/passenger">Passenger</a>
+              <a href="#/driver">Driver</a>
+              <a href="#/earnings">Earnings</a>
+              {role ? (
+                <div className="role">
+                  <span>{role}</span>
+                  <button onClick={onLogout}>Logout</button>
+                </div>
+              ) : (
+                <div className="logins">
+                  <button onClick={()=>onLogin('Passenger')}>Login Passenger</button>
+                  <button onClick={()=>onLogin('Driver')}>Login Driver</button>
+                </div>
+              )}
+            </div>
+          </div>
+        )
+      }
+
+      function Landing({onSelect}){
+        return (
+          <div className="center">
+            <h1>RouteLock</h1>
+            <p>Choose your role</p>
+            <div className="cards">
+              <div className="card" onClick={()=>onSelect('Passenger')}>
+                <div className="emoji">🧑‍🤝‍🧑</div>
+                <h3>Passenger</h3>
+                <p>Book rides, SOS, schedule</p>
+              </div>
+              <div className="card" onClick={()=>onSelect('Driver')}>
+                <div className="emoji">🚗</div>
+                <h3>Driver</h3>
+                <p>See available rides & earnings</p>
+              </div>
+            </div>
+            <small>This is a static preview (no backend).</small>
+          </div>
+        )
+      }
+
+      function Passenger({storageKey='static:upcoming'}){
+        const [safety, setSafety] = useState(true)
+        const [rides, setRides] = useState(()=>{
+          try{ const r = localStorage.getItem(storageKey); return r ? JSON.parse(r) : seed.upcoming }catch(e){return seed.upcoming}
+        })
+        useEffect(()=>{ localStorage.setItem(storageKey, JSON.stringify(rides)) },[rides])
+        function book(){
+          const from = prompt('From','Home')
+          if(!from) return
+          const to = prompt('To','Airport')
+          if(!to) return
+          const time = prompt('Time','In 15 minutes')
+          const fare = Number(prompt('Fare','15'))||0
+          setRides([{id:Date.now(),from,to,time,fare,status:'Booked'},...rides])
+        }
+        function cancel(id){ setRides(rides.filter(r=>r.id!==id)) }
+        return (
+          <div className="panel">
+            <div className="panel-head">
+              <h2>Passenger Dashboard</h2>
+              <div>
+                <span className={`badge ${safety? 'on':'off'}`}>Women Safety: {safety? 'ON':'OFF'}</span>
+                <button onClick={()=>setSafety(v=>!v)}>Toggle</button>
+              </div>
+            </div>
+            <div className="actions">
+              <button className="primary" onClick={book}>Book Ride</button>
+              <button>My Schedule</button>
+              <button className="danger" onClick={()=>alert('SOS sent!')}>Emergency SOS</button>
+            </div>
+            <h3>Upcoming Rides</h3>
+            <div className="list">
+              {rides.map(r=> (
+                <div key={r.id} className="list-item">
+                  <div>{r.from} → {r.to}<div className="muted">{r.time}</div></div>
+                  <div className="right">${r.fare}<div className="muted">{r.status}</div><button className="link" onClick={()=>cancel(r.id)}>Cancel</button></div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      }
+
+      function Driver({storageKey='static:available'}){
+        const [rides, setRides] = useState(()=>{
+          try{ const r = localStorage.getItem(storageKey); return r ? JSON.parse(r) : seed.available }catch(e){return seed.available}
+        })
+        useEffect(()=>{ localStorage.setItem(storageKey, JSON.stringify(rides)) },[rides])
+        function update(id,status){ setRides(rides.map(x=> x.id===id? {...x,status}: x)) }
+        const total = seed.weekly.reduce((s,w)=>s+w.amount,0)
+        return (
+          <div className="panel">
+            <div className="panel-head"><h2>Driver Dashboard</h2><div className="muted">This week <strong>${total}</strong></div></div>
+            <h3>Available Rides</h3>
+            <div className="list">
+              {rides.map(r=> (
+                <div key={r.id} className="list-item">
+                  <div>{r.from} → {r.to}<div className="muted">{r.time} · ${r.fare}</div></div>
+                  <div className="right">
+                    <div className={`status ${r.status==='accepted'? 'acc': r.status==='rejected'? 'rej':''}`}>{r.status}</div>
+                    <button onClick={()=>update(r.id,'accepted')}>Accept</button>
+                    <button onClick={()=>update(r.id,'rejected')}>Reject</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      }
+
+      function Earnings(){
+        const total = seed.weekly.reduce((s,w)=>s+w.amount,0)
+        const rides = seed.weekly.reduce((s,w)=>s+w.rides,0)
+        const avg = (total/Math.max(rides,1)).toFixed(2)
+        return (
+          <div className="panel">
+            <h2>Earnings</h2>
+            <div className="cards small">
+              <div className="card small"> <div className="muted">Total Earnings</div> <div className="big">${total}</div></div>
+              <div className="card small"> <div className="muted">Total Rides</div> <div className="big">{rides}</div></div>
+              <div className="card small"> <div className="muted">Average Fare</div> <div className="big">${avg}</div></div>
+            </div>
+            <h3>Weekly Breakdown</h3>
+            <div className="list">
+              {seed.weekly.map(w=> (
+                <div key={w.day} className="list-item"><div>{w.day}</div><div className="right">${w.amount}<div className="muted">{w.rides} rides</div></div></div>
+              ))}
+            </div>
+          </div>
+        )
+      }
+
+      function App(){
+        const [role, setRole] = useState(()=> localStorage.getItem('static:role'))
+        useEffect(()=>{ localStorage.setItem('static:role', role) },[role])
+        useEffect(()=>{
+          const onHash = ()=> setView(window.location.hash.replace('#','') || '/')
+          window.addEventListener('hashchange', onHash)
+          return ()=> window.removeEventListener('hashchange', onHash)
+        },[])
+        const [view, setView] = useState(window.location.hash.replace('#','') || '/')
+        function navigate(to){ window.location.hash = to }
+        return (
+          <div>
+            <Nav role={role} onLogin={(r)=>setRole(r)} onLogout={()=>setRole(null)} />
+            <main className="wrap">
+              {view === '/' && <Landing onSelect={(r)=>{ setRole(r); navigate(r==='Passenger'?'/passenger':'/driver') }} />}
+              {view === '/passenger' && <Passenger />}
+              {view === '/driver' && <Driver />}
+              {view === '/earnings' && <Earnings />}
+            </main>
+          </div>
+        )
+      }
+
+      ReactDOM.createRoot(document.getElementById('root')).render(<App />)
+    </script>
+  </body>
+</html>
